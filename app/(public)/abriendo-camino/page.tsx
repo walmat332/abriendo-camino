@@ -22,6 +22,8 @@ import { LoginModal } from '@/components/LoginModal'
 import { getPeticionesPublicas } from '@/lib/oracion/queries'
 import type { Peticion } from '@/lib/oracion/types'
 
+import { supabase } from '@/lib/supabase'
+
 export default function AbriendoCaminoIndex() {
   const router = useRouter()
   const currentPath = usePathname()
@@ -32,6 +34,7 @@ export default function AbriendoCaminoIndex() {
   const [showNotification, setShowNotification] = useState(false)
   const [notificationPeticion, setNotificationPeticion] = useState<Peticion | null>(null)
   const [dismissedNotification, setDismissedNotification] = useState(false)
+  const [mesActivo, setMesActivo] = useState<{ titulo_mes: string; mes_anio: string } | null>(null)
   const [notificationVisible, setNotificationVisible] = useState(false)
 
   useEffect(() => {
@@ -84,6 +87,24 @@ export default function AbriendoCaminoIndex() {
     }
   }, [showNotification, notificationPeticion, dismissedNotification, notificationVisible])
 
+  useEffect(() => {
+    async function fetchMesActivo() {
+      try {
+        const { data, error } = await supabase
+          .from('meses_reto')
+          .select('titulo_mes, mes_anio')
+          .eq('activo', true)
+          .single()
+        if (!error && data) {
+          setMesActivo(data)
+        }
+      } catch (error) {
+        console.error('Error al obtener mes activo:', error)
+      }
+    }
+    fetchMesActivo()
+  }, [])
+
   if (!mounted) {
     return <div className="min-h-screen bg-white" />
   }
@@ -98,6 +119,10 @@ export default function AbriendoCaminoIndex() {
   const siguienteDiaSemana = ((siguienteDiaAbsoluto - 1) % 7) + 1
   const retoCompletado = diasCompletadosGlobales >= totalDias
   const progresoPorcentaje = Math.min((diasCompletadosGlobales / totalDias) * 100, 100)
+
+  const nombresMes: Record<string, string> = { '09': 'Septiembre', '10': 'Octubre', '11': 'Noviembre', '12': 'Diciembre' }
+  const nombreMes = mesActivo ? (nombresMes[mesActivo.mes_anio.split('-')[1]] || mesActivo.mes_anio) : ''
+  const subtituloMes = mesActivo ? (mesActivo.titulo_mes.split(' - ')[1] || '') : ''
 
   const handleContinuar = () => {
     router.push(`/abriendo-camino/reto/${siguienteSemana}/dia/${siguienteDiaSemana}`)
@@ -162,7 +187,7 @@ export default function AbriendoCaminoIndex() {
               </div>
               <div className="min-w-0 flex-1">
                 <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-emerald-200">Reto actual</p>
-                <h3 className="mt-1 text-xl font-bold text-white">Noviembre — Vuelve a Dios</h3>
+                <h3 className="mt-1 text-xl font-bold text-white">{mesActivo ? `${nombreMes} — ${subtituloMes}` : "Cargando..."}</h3>
                 <p className="mt-1 text-sm leading-relaxed text-white/70">Una palabra de Dios cambia el destino.</p>
               </div>
               <div className="hidden shrink-0 rounded-full bg-emerald-300 px-3 py-1.5 text-xs font-bold text-[#174936] sm:block">
